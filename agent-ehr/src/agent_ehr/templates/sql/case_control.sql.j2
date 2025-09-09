@@ -1,0 +1,33 @@
+-- Case-control / cross-sectional association matrix
+-- Inputs via Jinja: project, dataset, exposure_concepts, outcome_concepts, min_occurrences, min_age, lookback_days
+
+WITH eligible AS (
+  SELECT p.person_id, p.year_of_birth, p.gender_concept_id
+  FROM `{{ project }}.{{ dataset }}.person` p
+  WHERE EXTRACT(YEAR FROM CURRENT_DATE()) - p.year_of_birth >= {{ min_age }}
+),
+exposure AS (
+  SELECT person_id, MIN(condition_start_date) AS first_exposure_date, COUNT(*) AS n
+  FROM `{{ project }}.{{ dataset }}.condition_occurrence`
+  WHERE condition_concept_id IN UNNEST(@exposure_concepts)
+  GROUP BY person_id
+  HAVING n >= {{ min_occurrences }}
+),
+outcome AS (
+  SELECT person_id, MIN(condition_start_date) AS first_outcome_date, COUNT(*) AS n
+  FROM `{{ project }}.{{ dataset }}.condition_occurrence`
+  WHERE condition_concept_id IN UNNEST(@outcome_concepts)
+  GROUP BY person_id
+),
+denominator AS (
+  SELECT e.person_id
+  FROM eligible e
+  -- Add lookback rules as needed (visits/observation_period)
+)
+SELECT
+  d.person_id,
+  IF(x.person_id IS NULL, 0, 1) AS exposure_flag,
+  IF(o.person_id IS NULL, 0, 1) AS outcome_flag
+FROM denominator d
+LEFT JOIN exposure x USING (person_id)
+LEFT JOIN outcome o USING (person_id)

@@ -1,0 +1,11 @@
+{
+  "id": "hs_pcos_v1",
+  "objective": "Association between hidradenitis suppurativa (HS) and polycystic ovary syndrome (PCOS)",
+  "design": "case_control",
+  "population": {"min_age": 18},
+  "exposure": {"type":"condition","name":"hidradenitis suppurativa","min_occurrences":2},
+  "outcome": {"type":"condition","name":"polycystic ovary syndrome"},
+  "covariates": {"demographics":["sex"], "clinical":[]},
+  "analysis": {"model":"logistic","ps_method":"logit_l2","site_effects":"fixed"},
+  "privacy": {"min_cell_size": 20}
+}
